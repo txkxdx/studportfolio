@@ -19,6 +19,9 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		api.GET("/students", studentController.GetAllStudents)
 		api.GET("/students/:id", studentController.GetStudentByID)
 
+		skillController := controllers.NewSkillController(db)
+		api.GET("/skills", skillController.GetAllSkills)
+
 		protected := api.Group("/")
 		protected.Use(middleware.JWTAuthMiddleware())
 		{

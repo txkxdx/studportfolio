@@ -15,11 +15,15 @@ export default function AchievementUpload({ onUpload }) {
     const formData = new FormData();
     formData.append('title', title);
     formData.append('description', description);
+    // Отправляем дату в формате YYYY-MM-DD (как ожидает бэкенд)
     formData.append('issued_date', issuedDate);
     formData.append('file', file);
     try {
       await axios.post('/api/achievements', formData);
-      setTitle(''); setDescription(''); setIssuedDate(''); setFile(null);
+      setTitle('');
+      setDescription('');
+      setIssuedDate('');
+      setFile(null);
       onUpload();
     } catch (err) {
       alert('Ошибка загрузки');

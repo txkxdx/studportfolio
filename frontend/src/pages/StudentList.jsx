@@ -1,12 +1,14 @@
+// StudentList.jsx
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { Search, Filter, X, Award, GraduationCap, Users } from 'lucide-react';
+import SkillAutocomplete from '../components/SkillAutocomplete';
 
 export default function StudentList() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ group: '', search: '' });
+  const [filters, setFilters] = useState({ group: '', search: '', skill: '' });
   const [groups, setGroups] = useState([]);
   const [error, setError] = useState(null);
 
@@ -21,6 +23,7 @@ export default function StudentList() {
       const params = new URLSearchParams();
       if (filters.group) params.append('group', filters.group);
       if (filters.search) params.append('search', filters.search);
+      if (filters.skill) params.append('skill', filters.skill);
       
       const res = await axios.get(`/api/students?${params.toString()}`);
       
@@ -39,7 +42,7 @@ export default function StudentList() {
     }
   };
 
-  const clearFilters = () => setFilters({ group: '', search: '' });
+  const clearFilters = () => setFilters({ group: '', search: '', skill: '' });
 
   return (
     <div className="space-y-6">
@@ -54,7 +57,7 @@ export default function StudentList() {
           </p>
         </div>
         
-        {(filters.group || filters.search) && (
+        {(filters.group || filters.search || filters.skill) && (
           <button
             onClick={clearFilters}
             className="sm:hidden inline-flex items-center gap-2 text-sm text-red-600 hover:text-red-800"
@@ -65,6 +68,7 @@ export default function StudentList() {
         )}
       </div>
 
+      {/* Панель фильтров */}
       <div className="bg-white/95 backdrop-blur-sm p-5 rounded-2xl shadow-xs border border-gray-200/40 flex flex-wrap gap-4 items-end">
         <div className="flex-1 min-w-[180px]">
           <label className="block text-sm font-medium text-gray-600 mb-1.5">
@@ -79,6 +83,18 @@ export default function StudentList() {
             <option value="">Все группы</option>
             {groups.map(g => <option key={g} value={g}>{g}</option>)}
           </select>
+        </div>
+
+        <div className="flex-1 min-w-[200px]">
+          <label className="block text-sm font-medium text-gray-600 mb-1.5">
+            <Filter className="inline h-4 w-4 mr-1.5 text-gray-400" />
+            Навык
+          </label>
+          <SkillAutocomplete
+            value={filters.skill}
+            onChange={(skill) => setFilters({...filters, skill})}
+            onClear={() => setFilters({...filters, skill: ''})}
+          />
         </div>
 
         <div className="flex-[2] min-w-[240px]">
@@ -105,7 +121,7 @@ export default function StudentList() {
           </div>
         </div>
 
-        {(filters.group || filters.search) && (
+        {(filters.group || filters.search || filters.skill) && (
           <button
             onClick={clearFilters}
             className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-red-600 hover:text-red-800 hover:bg-red-50 rounded-xl transition-colors"
@@ -171,48 +187,60 @@ export default function StudentList() {
               <Link
                 to={`/students/${studentId}`}
                 key={studentId}
-                className="group block bg-white/95 backdrop-blur-sm rounded-2xl border border-gray-200/40 hover:border-red-200 hover:shadow-md transition-all duration-200 overflow-hidden"
+                className="group flex flex-col h-full bg-white/95 backdrop-blur-sm rounded-2xl border border-gray-200/40 hover:border-red-200 hover:shadow-md transition-all duration-200 overflow-hidden text-left"
               >
-                <div className="p-6">
+                <div className="p-6 flex-1">
                   <div className="flex items-start space-x-4">
-                    <img
-                      src={avatarURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(studentName)}&background=random&size=64`}
-                      alt={studentName}
-                      className="w-16 h-16 rounded-full object-cover ring-2 ring-white shadow-sm group-hover:ring-red-200 transition-all"
-                    />
+                    {avatarURL ? (
+                      <img
+                        src={avatarURL}
+                        alt={studentName}
+                        className="w-16 h-16 rounded-full object-cover ring-2 ring-white shadow-sm group-hover:ring-red-200 transition-all"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center ring-2 ring-white shadow-sm group-hover:ring-red-200 transition-all">
+                        <GraduationCap className="h-8 w-8 text-red-600" />
+                      </div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <h2 className="text-lg font-semibold text-gray-900 group-hover:text-red-700 transition-colors truncate">
                         {studentName}
                       </h2>
                       <p className="text-gray-500 text-sm flex items-center gap-1">
-                        <Users className="h-3.5 w-3.5" />
-                        {studentGroup || 'Группа не указана'}
+                        <Users className="h-3.5 w-3.5 flex-shrink-0" />
+                        <span className="truncate">{studentGroup || 'Группа не указана'}</span>
                       </p>
                     </div>
                   </div>
 
-                  {skills.length > 0 && (
-                    <div className="mt-5 flex flex-wrap gap-2">
-                      {skills.slice(0, 4).map(skill => {
-                        const skillId = skill.ID || skill.id;
-                        const skillName = skill.Name || skill.name;
-                        return (
-                          <span
-                            key={skillId}
-                            className="bg-red-50/80 text-red-700 px-2.5 py-1 rounded-full text-xs font-medium"
-                          >
-                            {skillName}
-                          </span>
-                        );
-                      })}
-                      {skills.length > 4 && (
-                        <span className="text-gray-400 text-xs py-1">+{skills.length - 4}</span>
-                      )}
-                    </div>
-                  )}
+                  {/* Блок навыков с фиксированной высотой */}
+                  <div className="mt-5 min-h-[48px]">
+                    {skills.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {skills.slice(0, 4).map(skill => {
+                          const skillId = skill.ID || skill.id;
+                          const skillName = skill.Name || skill.name || skill.skill_name || '?';
+                          return (
+                            <span
+                              key={skillId}
+                              className="bg-red-50/80 text-red-700 px-2.5 py-1 rounded-full text-xs font-medium"
+                            >
+                              {skillName}
+                            </span>
+                          );
+                        })}
+                        {skills.length > 4 && (
+                          <span className="text-gray-400 text-xs py-1">+{skills.length - 4}</span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="h-6" />
+                    )}
+                  </div>
 
-                  <div className="mt-5 flex items-center text-sm text-gray-500">
-                    <Award className="h-4 w-4 mr-1.5 text-amber-500" />
+                  {/* Достижения */}
+                  <div className="mt-4 flex items-center text-sm text-gray-500">
+                    <Award className="h-4 w-4 mr-1.5 text-amber-500 flex-shrink-0" />
                     <span>
                       {achievements.length || 0}{' '}
                       {achievements.length === 1
@@ -224,7 +252,8 @@ export default function StudentList() {
                   </div>
                 </div>
 
-                <div className="h-1 w-full bg-gradient-to-r from-red-400 to-red-600 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></div>
+                {/* Красная полоска внизу */}
+                <div className="h-1 w-full bg-gradient-to-r from-red-400 to-red-600 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left mt-auto"></div>
               </Link>
             );
           })}

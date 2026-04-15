@@ -6,15 +6,38 @@ import { Mail, Lock, User, Users, GraduationCap } from 'lucide-react';
 export default function Register() {
   const [form, setForm] = useState({ email: '', password: '', full_name: '', group_name: '' });
   const [error, setError] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const validateEmail = (email) => {
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return re.test(String(email).toLowerCase());
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm({ ...form, [name]: value });
+
+    if (name === 'email') {
+      if (value && !validateEmail(value)) {
+        setEmailError('Введите корректный email (например, name@domain.ru)');
+      } else {
+        setEmailError('');
+      }
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (!validateEmail(form.email)) {
+      setEmailError('Введите корректный email (например, name@domain.ru)');
+      return;
+    }
+
     setIsLoading(true);
     try {
       await register(form);
@@ -44,7 +67,7 @@ export default function Register() {
           </p>
         </div>
 
-        <div className="bg-white/80 backdrop-blur-xl p-8 rounded-3xl shadow-xl border border-gray-100">
+        <div className="bg-white/90 backdrop-blur-sm p-8 rounded-3xl shadow-sm border border-gray-200/40">
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
               {error}
@@ -63,10 +86,15 @@ export default function Register() {
                   required
                   value={form.email}
                   onChange={handleChange}
-                  className="w-full pl-10 pr-3 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all"
+                  className={`w-full pl-10 pr-3 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all ${
+                    emailError ? 'border-red-300 bg-red-50/30' : 'border-gray-200'
+                  }`}
                   placeholder="student@college.edu"
                 />
               </div>
+              {emailError && (
+                <p className="mt-1 text-xs text-red-600">{emailError}</p>
+              )}
             </div>
 
             <div>
@@ -122,7 +150,7 @@ export default function Register() {
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !!emailError}
               className="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (

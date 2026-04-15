@@ -62,3 +62,13 @@ func (sc *SkillController) RemoveSkill(c *gin.Context) {
 	sc.DB.Model(&user).Association("Skills").Delete(&skill)
 	c.JSON(http.StatusOK, gin.H{"message": "Навык удалён"})
 }
+
+func (sc *SkillController) GetAllSkills(c *gin.Context) {
+	var skills []models.Skill
+	sc.DB.Find(&skills)
+	names := make([]string, len(skills))
+	for i, s := range skills {
+		names[i] = s.Name
+	}
+	c.JSON(http.StatusOK, names)
+}

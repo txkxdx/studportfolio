@@ -21,17 +21,21 @@ func (sc *StudentController) GetAllStudents(c *gin.Context) {
 	var students []models.User
 	query := sc.DB.Model(&models.User{}).Where("role = ?", "student")
 
-	// Фильтрация по группе
 	if group := c.Query("group"); group != "" {
 		query = query.Where("group_name = ?", group)
 	}
-
-	// Поиск по имени
 	if search := c.Query("search"); search != "" {
 		query = query.Where("full_name LIKE ?", "%"+search+"%")
 	}
+	if skill := c.Query("skill"); skill != "" {
+		// Подзапрос: выбрать user_id из student_skills, где skill.name = skill
+		subQuery := sc.DB.Table("student_skills").
+			Select("user_id"). // важно: колонка user_id, не student_id
+			Joins("JOIN skills ON skills.id = student_skills.skill_id").
+			Where("LOWER(skills.name) = LOWER(?)", skill)
+		query = query.Where("id IN (?)", subQuery)
+	}
 
-	// Пагинация
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	offset := (page - 1) * limit
@@ -40,9 +44,7 @@ func (sc *StudentController) GetAllStudents(c *gin.Context) {
 	query.Count(&total)
 
 	query.Preload("Skills").
-		Preload("Achievements", func(db *gorm.DB) *gorm.DB {
-			return db.Where("verified = ?", true) // показываем только подтверждённые
-		}).
+		Preload("Achievements").
 		Limit(limit).Offset(offset).Find(&students)
 
 	c.JSON(http.StatusOK, gin.H{
